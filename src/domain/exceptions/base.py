@@ -32,3 +32,12 @@ class NegativeValueException(ApplicationException):
     @property
     def message(self) -> str:
         return f"Value must be non-negative, got {self.value}"
+
+
+@dataclass(eq=False)
+class FloatExpectedException(ApplicationException):
+    value: Any
+
+    @property
+    def message(self) -> str:
+        return f"Value must be an float, got {type(self.value).__name__}: {self.value}"
