@@ -8,6 +8,7 @@ authors = [
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "pytz (>=2025.2,<2026.0)"
 ]
 
 [tool.poetry]
@@ -17,6 +18,9 @@ package-mode = false
 [tool.poetry.group.dev.dependencies]
 pre-commit = "^4.3.0"
 isort = "^6.0.1"
+pytest = "^8.4.1"
+pytest-asyncio = "^1.1.0"
+faker = "^37.5.3"
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
