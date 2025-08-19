@@ -9,7 +9,16 @@ class ApplicationException(Exception):
         return "An application error has occurred."
 
 
-@dataclass
+@dataclass(eq=False)
+class OIDValueException(ApplicationException):
+    value: str
+
+    @property
+    def message(self) -> str:
+        return f"Invalid OID: {self.value}"
+
+
+@dataclass(eq=False)
 class EmptyTextException(ApplicationException):
     @property
     def message(self) -> str:

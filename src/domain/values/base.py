@@ -8,10 +8,15 @@ from typing import (
     Generic,
     TypeVar,
 )
+from uuid import (
+    UUID,
+    uuid4,
+)
 
 from domain.exceptions.base import (
     NegativeValueException,
     NotAnIntegerException,
+    OIDValueException,
 )
 
 
@@ -32,6 +37,24 @@ class BaseValueObject(ABC, Generic[VT]):
     @abstractmethod
     def as_generic_type(self) -> VT:
         ...
+
+
+@dataclass(frozen=True)
+class OID(BaseValueObject):
+    value: str
+
+    def validate(self):
+        try:
+            UUID(self.value)
+        except ValueError:
+            raise OIDValueException(value=self.value)
+
+    def as_generic_type(self) -> str:
+        return str(self.value)
+
+    @classmethod
+    def create(cls) -> "OID":
+        return OID(str(uuid4()))
 
 
 @dataclass(frozen=True)

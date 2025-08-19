@@ -18,6 +18,6 @@ def test_create_event(faker: Faker):
 
     event1 = Event(
         title=title,
-        deposit=Integer(faker.random_int(min=1)),
+        deposit=deposit,
     )
-    assert event == event1, f"{event1=}"
+    assert event != event1, f"{event1=}"

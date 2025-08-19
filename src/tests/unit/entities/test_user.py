@@ -19,8 +19,8 @@ def test_create_user(faker: Faker):
     assert user.telegram_id == telegram_id, f"{user=}"
 
     user1 = User(
-        username=Username(faker.name()),
+        username=username,
         telegram_id=telegram_id,
     )
 
-    assert user == user1, f"{user1=}"
+    assert user != user1, f"{user1=}"

@@ -18,11 +18,5 @@ class Event(BaseEntity):
         kw_only=True,
     )
 
-    def __hash__(self) -> int:
-        return hash(self.title)
-
-    def __eq__(self, __value: "Event") -> bool:
-        return self.title == __value.title
-
     def add_bet(self, bet: Bet):
         self.bets.append(Bet)
