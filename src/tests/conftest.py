@@ -2,17 +2,23 @@ import pytest
 from faker import Faker
 from punq import Container
 
+from domain.entities.bet import (
+    Bet,
+    Outcome,
+)
 from domain.entities.event import Event
 from domain.entities.user import User
 from domain.values.base import (
     Integer,
     OID,
 )
+from domain.values.bet import Ratio
 from domain.values.event import Title
 from domain.values.user import (
     TelegramID,
     Username,
 )
+from infra.repositories.bet.base import BaseBetRepository
 from infra.repositories.event.base import BaseEventRepository
 from infra.repositories.user.base import BaseUserRepository
 from tests.fixtures import init_dummy_container
@@ -39,11 +45,26 @@ def event_repository(container: Container) -> BaseEventRepository:
 
 
 @pytest.fixture()
+def bet_repository(container: Container) -> BaseBetRepository:
+    return container.resolve(BaseBetRepository)
+
+
+@pytest.fixture()
 def event(faker: Faker) -> Event:
     return Event(
         title=Title(faker.text(max_nb_chars=64)),
         user_id=OID.create,
         deposit=Integer(faker.random_int(min=1, max=10000)),
+    )
+
+
+@pytest.fixture()
+def bet(faker: Faker) -> Bet:
+    return Bet(
+        event_id=OID.create(),
+        amount=Integer(faker.random_int(min=1)),
+        ratio=Ratio(round(faker.pyfloat(min_value=1, max_value=100, right_digits=2), 2)),
+        outcome=Outcome.WIN,
     )
 
 

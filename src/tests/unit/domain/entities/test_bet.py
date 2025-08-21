@@ -4,7 +4,10 @@ from domain.entities.bet import (
     Bet,
     Outcome,
 )
-from domain.values.base import Integer
+from domain.values.base import (
+    Integer,
+    OID,
+)
 from domain.values.bet import Ratio
 
 
@@ -14,6 +17,7 @@ def test_create_bet(faker: Faker):
     outcome = Outcome.WIN
 
     bet = Bet(
+        event_id=OID.create(),
         amount=amount,
         ratio=ratio,
         outcome=outcome,
