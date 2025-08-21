@@ -5,13 +5,17 @@ from dataclasses import (
 
 from domain.entities.base import BaseEntity
 from domain.entities.bet import Bet
-from domain.values.base import Integer
+from domain.values.base import (
+    Integer,
+    OID,
+)
 from domain.values.event import Title
 
 
 @dataclass
 class Event(BaseEntity):
     title: Title
+    user_id: OID
     deposit: Integer
     bets: list[Bet] = field(
         default_factory=list,
