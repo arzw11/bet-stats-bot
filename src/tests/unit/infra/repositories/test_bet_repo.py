@@ -115,7 +115,7 @@ async def test_bet_repository_update_by_id_success(
     )
 
     assert isinstance(result, Bet), f"{result=}"
-    assert result != bet, f"{result=}"
+    assert result == bet, f"{result=}"
     assert result.amount != bet.amount, f"{result=}"
     assert result.amount == amount, f"{result=}"
 

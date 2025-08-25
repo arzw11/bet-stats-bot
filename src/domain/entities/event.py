@@ -12,7 +12,7 @@ from domain.values.base import (
 from domain.values.event import Title
 
 
-@dataclass
+@dataclass(eq=False)
 class Event(BaseEntity):
     title: Title
     user_id: OID

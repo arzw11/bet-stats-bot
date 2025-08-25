@@ -1,4 +1,13 @@
+from typing import AsyncGenerator
+
+from sqlalchemy.ext.asyncio import (
+    async_sessionmaker,
+    AsyncSession,
+    create_async_engine,
+)
+
 import pytest
+import pytest_asyncio
 from faker import Faker
 from punq import Container
 
@@ -18,6 +27,7 @@ from domain.values.user import (
     TelegramID,
     Username,
 )
+from infra.orm.base import Base
 from infra.repositories.bet.base import BaseBetRepository
 from infra.repositories.event.base import BaseEventRepository
 from infra.repositories.user.base import BaseUserRepository
@@ -53,7 +63,7 @@ def bet_repository(container: Container) -> BaseBetRepository:
 def event(faker: Faker) -> Event:
     return Event(
         title=Title(faker.text(max_nb_chars=64)),
-        user_id=OID.create,
+        user_id=OID.create(),
         deposit=Integer(faker.random_int(min=1, max=10000)),
     )
 
@@ -74,3 +84,24 @@ def user(faker: Faker) -> User:
         username=Username(faker.name()),
         telegram_id=TelegramID(faker.random_int(min=1, max=1000000)),
     )
+
+
+@pytest_asyncio.fixture(scope="function")
+async def async_engine():
+    async_engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with async_engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+
+    yield async_engine
+
+
+@pytest_asyncio.fixture()
+async def session_factory(async_engine):
+    yield async_sessionmaker(async_engine, expire_on_commit=False)
+
+
+@pytest_asyncio.fixture
+async def session(async_engine) -> AsyncGenerator[AsyncSession, None]:
+    async_session_maker = async_sessionmaker(async_engine, expire_on_commit=False)
+    async with async_session_maker() as session:
+        yield session

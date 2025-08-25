@@ -15,7 +15,7 @@ class Outcome(Enum):
     REFUND = "refund"
 
 
-@dataclass
+@dataclass(eq=False)
 class Bet(BaseEntity):
     event_id: OID
     amount: Integer

@@ -56,6 +56,15 @@ class OID(BaseValueObject):
     def create(cls) -> "OID":
         return OID(str(uuid4()))
 
+    def __str__(self):
+        return self.value
+
+    def __eq__(self, other):
+        return isinstance(other, OID) and self.value == other.value
+
+    def __hash__(self):
+        return hash(self.value)
+
 
 @dataclass(frozen=True)
 class Integer(BaseValueObject):

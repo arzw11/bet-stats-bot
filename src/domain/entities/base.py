@@ -10,7 +10,7 @@ import pytz
 from domain.values.base import OID
 
 
-@dataclass
+@dataclass(eq=False)
 class BaseEntity(ABC):
     oid: OID = field(
         default_factory=OID.create,

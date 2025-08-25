@@ -11,7 +11,7 @@ from domain.values.user import (
 )
 
 
-@dataclass
+@dataclass(eq=False)
 class User(BaseEntity):
     username: Username
     telegram_id: TelegramID

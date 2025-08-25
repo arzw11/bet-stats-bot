@@ -110,7 +110,7 @@ async def test_event_repository_update_by_id_success(
     )
 
     assert isinstance(result, Event), f"{result=}"
-    assert result != event, f"{result=}"
+    assert result == event, f"{result=}"
     assert result.deposit != event.deposit, f"{result=}"
     assert result.deposit == deposit, f"{result=}"
 

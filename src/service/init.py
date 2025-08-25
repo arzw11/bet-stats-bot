@@ -1,6 +1,18 @@
 from functools import lru_cache
+from typing import AsyncGenerator
 
-from punq import Container
+from sqlalchemy.ext.asyncio import (
+    async_sessionmaker,
+    AsyncSession,
+    create_async_engine,
+)
+
+from punq import (
+    Container,
+    Scope,
+)
+
+from settings.config import Settings
 
 
 @lru_cache(1)
@@ -10,4 +22,20 @@ def init_container() -> Container:
 
 def _init_container() -> Container:
     container = Container()
+
+    container.register(
+        service=Settings,
+        instance=Settings(),
+        scope=Scope.singleton,
+    )
+    settings: Settings = container.resolve(Settings)
+    engine = create_async_engine(settings.DATABASE_URL)
+    async_session_maker = async_sessionmaker(engine, expire_on_commit=False)
+
+    async def get_async_session() -> AsyncGenerator[AsyncSession, None]:
+        async with async_session_maker() as session:
+            yield session
+
+    container.register(service=AsyncSession, factory=get_async_session, scope=Scope.transient)
+
     return container
