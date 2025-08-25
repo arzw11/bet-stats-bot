@@ -12,6 +12,7 @@ from punq import (
     Scope,
 )
 
+from service.mediator.base import Mediator
 from settings.config import Settings
 
 
@@ -37,5 +38,15 @@ def _init_container() -> Container:
             yield session
 
     container.register(service=AsyncSession, factory=get_async_session, scope=Scope.transient)
+
+    def init_mediator() -> Mediator:
+        mediator = Mediator()
+
+        return mediator
+
+    container.register(
+        service=Mediator,
+        factory=init_mediator,
+    )
 
     return container
