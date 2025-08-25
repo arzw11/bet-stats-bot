@@ -31,6 +31,7 @@ from infra.orm.base import Base
 from infra.repositories.bet.base import BaseBetRepository
 from infra.repositories.event.base import BaseEventRepository
 from infra.repositories.user.base import BaseUserRepository
+from service.mediator.base import Mediator
 from tests.fixtures import init_dummy_container
 
 
@@ -42,6 +43,11 @@ def faker() -> Faker:
 @pytest.fixture(scope="function")
 def container() -> Container:
     return init_dummy_container()
+
+
+@pytest.fixture()
+def mediator(container: Container) -> Mediator:
+    return container.resolve(Mediator)
 
 
 @pytest.fixture()
