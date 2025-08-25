@@ -62,10 +62,10 @@ async def test_bet_repo_get_list_by_event_id_success(
     for i in range(quantity):
         await sql_bet_repo.add(
             bet=Bet(
-                    event_id=event_id,
-                    amount=Integer(faker.random_int(min=1)),
-                    ratio=Ratio(round(faker.pyfloat(min_value=1, max_value=100, right_digits=2), 2)),
-                    outcome=Outcome.WIN,
+                event_id=event_id,
+                amount=Integer(faker.random_int(min=1)),
+                ratio=Ratio(round(faker.pyfloat(min_value=1, max_value=100, right_digits=2), 2)),
+                outcome=Outcome.WIN,
             ),
         )
 
