@@ -79,7 +79,7 @@ def bet(faker: Faker) -> Bet:
     return Bet(
         event_id=OID.create(),
         amount=Integer(faker.random_int(min=1)),
-        ratio=Ratio(round(faker.pyfloat(min_value=1, max_value=100, right_digits=2), 2)),
+        ratio=Ratio(round(faker.pyfloat(min_value=1, max_value=10, right_digits=2), 2)),
         outcome=Outcome.WIN,
     )
 

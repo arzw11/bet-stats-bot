@@ -42,6 +42,12 @@ from service.commands.event import (
     UpdateEventByIDCommand,
     UpdateEventByIDCommandHandler,
 )
+from service.commands.stats import (
+    GetAllTimeStatCommand,
+    GetAllTimeStatCommandHandler,
+    GetEventStatCommand,
+    GetEventStatCommandHandler,
+)
 from service.commands.user import (
     AddUserCommand,
     AddUserCommandHandler,
@@ -124,6 +130,10 @@ def _init_container() -> Container:
     container.register(UpdateBetByIDCommandHandler)
     container.register(DeleteBetByIDCommandHandler)
 
+    # Stat command handlers
+    container.register(GetEventStatCommandHandler)
+    container.register(GetAllTimeStatCommandHandler)
+
     def init_mediator() -> Mediator:
         mediator = Mediator()
 
@@ -167,6 +177,16 @@ def _init_container() -> Container:
         )
         delete_bet_by_id_handler = DeleteBetByIDCommandHandler(
             bet_repository=container.resolve(BaseBetRepository),
+        )
+
+        # Stat command handlers
+        get_event_stat_handler = GetEventStatCommandHandler(
+            bet_repository=container.resolve(BaseBetRepository),
+            event_repository=container.resolve(BaseEventRepository),
+        )
+        get_all_time_stat_handler = GetAllTimeStatCommandHandler(
+            event_repository=container.resolve(BaseEventRepository),
+            mediator=mediator,
         )
 
         # User command handlers
@@ -221,6 +241,16 @@ def _init_container() -> Container:
         mediator.register_command(
             DeleteBetByIDCommand,
             [delete_bet_by_id_handler],
+        )
+
+        # Stat command handlers
+        mediator.register_command(
+            GetEventStatCommand,
+            [get_event_stat_handler],
+        )
+        mediator.register_command(
+            GetAllTimeStatCommand,
+            [get_all_time_stat_handler],
         )
 
         return mediator
