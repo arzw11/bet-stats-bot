@@ -1,0 +1,13 @@
+services:
+  bot-stat:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: ${GENERAL_TITLE}
+    ports: 
+      - "${GENERAL_PORT}:${GENERAL_PORT}"
+    command: "python -m src.app.bot.main"
+    env_file:
+      - ../.env
+    environment:
+      - PYTHONPATH=src

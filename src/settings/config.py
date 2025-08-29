@@ -7,7 +7,9 @@ from pydantic_settings import (
 class Settings(BaseSettings):
     BOT_TOKEN: str
 
-    POSTGRES_CONTAINER_TITLE: str
+    GENERAL_TITLE: str
+    GENERAL_PORT: int
+
     POSTGRES_USER: str
     POSTGRES_PASSWORD: str
     POSTGRES_HOST: str

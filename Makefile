@@ -3,8 +3,21 @@ export
 
 DC = docker-compose
 LOGS = docker logs
-STORAGES = docker_compose/storages.yaml
+APP_FILE = docker_compose/app.yaml
 ENV = --env-file .env
+APP_CONTAINER ?= $(GENERAL_TITLE)
+
+.PHONY: app
+app:
+	${DC} -f ${APP_FILE} --env-file .env up --build -d
+
+.PHONY: app-down
+app-down:
+	${DC} -f ${APP_FILE} down
+
+.PHONY: app-logs
+app-logs:
+	${LOGS} ${APP_CONTAINER} -f
 
 .PHONY: test
 test:
