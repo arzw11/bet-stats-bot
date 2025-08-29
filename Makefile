@@ -13,3 +13,7 @@ test:
 .PHONY: test-unit
 test-unit:
 	pytest -v -s src/tests/unit/
+
+.PHONY: test-integration
+test-integration:
+	pytest -v -s src/tests/integration/

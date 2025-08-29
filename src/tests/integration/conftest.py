@@ -1,29 +1,16 @@
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import (
+    async_sessionmaker,
+    AsyncSession,
+)
 
 import pytest
 
-from infra.repositories.bet.sql import SQLBetRepository
-from infra.repositories.event.sql import SQLEventRepository
-from infra.repositories.user.sql import SQLUserRepository
+from service.uow.sql_uow import SqlAlchemyUnitOfWork
 from tests.conftest import *  # noqa
 
 
 @pytest.fixture()
-def sql_user_repo(session: AsyncSession) -> SQLUserRepository:
-    return SQLUserRepository(
-        _session=session,
-    )
-
-
-@pytest.fixture()
-def sql_event_repo(session: AsyncSession) -> SQLEventRepository:
-    return SQLEventRepository(
-        _session=session,
-    )
-
-
-@pytest.fixture()
-def sql_bet_repo(session: AsyncSession) -> SQLBetRepository:
-    return SQLBetRepository(
-        _session=session,
+def sql_uow(session_factory: async_sessionmaker[AsyncSession]) -> SqlAlchemyUnitOfWork:
+    return SqlAlchemyUnitOfWork(
+        session_factory=session_factory,
     )

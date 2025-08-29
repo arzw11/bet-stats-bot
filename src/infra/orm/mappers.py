@@ -2,6 +2,7 @@ from typing import Optional
 
 from sqlalchemy.engine.interfaces import Dialect
 from sqlalchemy.types import (
+    BigInteger,
     Integer as IntegerSQL,
     Numeric,
     String as StringSQL,
@@ -38,7 +39,7 @@ class OIDType(TypeDecorator):
 
 
 class TelegramIDType(TypeDecorator):
-    impl = IntegerSQL()
+    impl = BigInteger()
     cache_ok = True
 
     def process_bind_param(self, value: Optional[TelegramID], dialect: Dialect) -> Optional[int]:

@@ -1,8 +1,8 @@
-"""initial migration
+"""initial_migration
 
-Revision ID: b6c40a746f5a
+Revision ID: 8ecc6e98e539
 Revises: 
-Create Date: 2025-08-21 16:07:37.544227
+Create Date: 2025-08-27 19:14:54.074954
 
 """
 from typing import Sequence, Union
@@ -14,7 +14,7 @@ from src.infra.orm.mappers import *
 
 
 # revision identifiers, used by Alembic.
-revision: str = 'b6c40a746f5a'
+revision: str = '8ecc6e98e539'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
@@ -27,8 +27,8 @@ def upgrade() -> None:
     sa.Column('username', UsernameType(), nullable=False),
     sa.Column('telegram_id', TelegramIDType(), nullable=False),
     sa.Column('id', OIDType(length=36), nullable=False),
-    sa.Column('created_at', sa.DateTime(), nullable=False),
-    sa.Column('updated_at', sa.DateTime(), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+    sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
     sa.PrimaryKeyConstraint('id'),
     sa.UniqueConstraint('telegram_id')
     )
@@ -37,8 +37,8 @@ def upgrade() -> None:
     sa.Column('user_id', OIDType(length=36), nullable=False),
     sa.Column('deposit', IntegerType(), nullable=False),
     sa.Column('id', OIDType(length=36), nullable=False),
-    sa.Column('created_at', sa.DateTime(), nullable=False),
-    sa.Column('updated_at', sa.DateTime(), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+    sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
     sa.ForeignKeyConstraint(['user_id'], ['user.id'], ),
     sa.PrimaryKeyConstraint('id')
     )
@@ -48,9 +48,9 @@ def upgrade() -> None:
     sa.Column('ratio', RatioType(precision=10, scale=2), nullable=False),
     sa.Column('outcome', sa.Enum('WIN', 'LOSS', 'REFUND', name='outcome_enum', create_constraint=True), nullable=False),
     sa.Column('id', OIDType(length=36), nullable=False),
-    sa.Column('created_at', sa.DateTime(), nullable=False),
-    sa.Column('updated_at', sa.DateTime(), nullable=False),
-    sa.ForeignKeyConstraint(['event_id'], ['event.id'], ),
+    sa.Column('created_at', sa.DateTime(timezone=True), nullable=False),
+    sa.Column('updated_at', sa.DateTime(timezone=True), nullable=False),
+    sa.ForeignKeyConstraint(['event_id'], ['event.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('id')
     )
     # ### end Alembic commands ###

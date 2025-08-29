@@ -1,18 +1,18 @@
-from dataclasses import dataclass
+from dataclasses import (
+    dataclass,
+    field,
+)
+from typing import Optional
 
 from sqlalchemy import (
     select,
     update,
 )
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from domain.entities.event import Event as EventEntity
-from domain.exceptions.event import (
-    EventExistException,
-    EventNotFoundException,
-)
+from domain.exceptions.event import EventNotFoundException
 from domain.values.base import OID
 from infra.orm.models import Event as ORMEvent
 from infra.repositories.event.base import BaseEventRepository
@@ -26,14 +26,11 @@ from infra.repositories.event.converters import (
 @dataclass
 class SQLEventRepository(BaseEventRepository):
     _session: AsyncSession
+    _last_added_event: Optional[EventEntity] = field(default=None, init=False)
 
     async def add(self, event: EventEntity):
-        try:
-            self._session.add(convert_event_from_entity_to_model(event))
-            await self._session.commit()
-        except IntegrityError:
-            await self._session.rollback()
-            raise EventExistException(f"{event.title.as_generic_type()} - {event.oid.as_generic_type()}")
+        self._session.add(convert_event_from_entity_to_model(event))
+        self._last_added_event = event
 
     async def get_by_id(self, id: OID) -> EventEntity: # noqa
         stmt = select(ORMEvent).options(selectinload(ORMEvent.bets)).where(ORMEvent.id == id)
@@ -60,21 +57,14 @@ class SQLEventRepository(BaseEventRepository):
         event_dict = convet_event_from_entity_to_dict_wo_oid(event)
         stmt = update(ORMEvent).where(ORMEvent.id == id).values(**event_dict)
 
-        try:
-            result = await self._session.execute(stmt)
-            if result.rowcount == 0:
-                raise EventNotFoundException(id.as_generic_type())
-            await self._session.commit()
-
-        except IntegrityError:
-            await self._session.rollback()
+        result = await self._session.execute(stmt)
+        if result.rowcount == 0:
             raise EventNotFoundException(id.as_generic_type())
 
-        else:
-            return await self.get_by_id(id=event.oid)
+        return await self.get_by_id(id=event.oid)
 
     async def delete_by_id(self, id: OID) -> EventEntity: # noqa
-        stmt = select(ORMEvent).where(ORMEvent.id == id)
+        stmt = select(ORMEvent).options(selectinload(ORMEvent.bets)).where(ORMEvent.id == id)
         result = await self._session.execute(stmt)
         orm_event = result.scalar_one_or_none()
 
@@ -82,6 +72,4 @@ class SQLEventRepository(BaseEventRepository):
             raise EventNotFoundException(id.as_generic_type())
 
         await self._session.delete(orm_event)
-        await self._session.commit()
-
         return convert_event_from_model_to_entity(orm_event)

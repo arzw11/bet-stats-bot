@@ -42,7 +42,10 @@ class User(TimedBaseModel):
         unique=True,
     )
 
-    events: Mapped[list["Event"]] = relationship(back_populates="user")
+    events: Mapped[list["Event"]] = relationship(
+        back_populates="user",
+        order_by="desc(Event.created_at)",
+    )
 
 
 class Event(TimedBaseModel):
@@ -62,7 +65,11 @@ class Event(TimedBaseModel):
         default=IntegerVO(0),
     )
 
-    bets: Mapped[list["Bet"]] = relationship(back_populates="event")
+    bets: Mapped[list["Bet"]] = relationship(
+        back_populates="event",
+        cascade="all, delete-orphan",
+        order_by="desc(Bet.created_at)",
+    )
     user: Mapped["User"] = relationship(back_populates="events")
 
 
@@ -70,7 +77,7 @@ class Bet(TimedBaseModel):
     __tablename__ = "bet"
 
     event_id: Mapped[OID] = mapped_column(
-        ForeignKey("event.id"),
+        ForeignKey("event.id", ondelete="CASCADE"),
     )
     amount: Mapped[IntegerVO] = mapped_column(
         IntegerType,
@@ -86,4 +93,7 @@ class Bet(TimedBaseModel):
         Enum(Outcome, name="outcome_enum", create_constraint=True),
     )
 
-    event: Mapped["Event"] = relationship(back_populates="bets")
+    event: Mapped["Event"] = relationship(
+        back_populates="bets",
+        passive_deletes=True,
+    )

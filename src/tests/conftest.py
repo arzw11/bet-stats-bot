@@ -1,8 +1,6 @@
-from typing import AsyncGenerator
 
 from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
-    AsyncSession,
     create_async_engine,
 )
 
@@ -28,10 +26,8 @@ from domain.values.user import (
     Username,
 )
 from infra.orm.base import Base
-from infra.repositories.bet.base import BaseBetRepository
-from infra.repositories.event.base import BaseEventRepository
-from infra.repositories.user.base import BaseUserRepository
 from service.mediator.base import Mediator
+from service.uow.base import AbstractUnitOfWork
 from tests.fixtures import init_dummy_container
 
 
@@ -51,18 +47,8 @@ def mediator(container: Container) -> Mediator:
 
 
 @pytest.fixture()
-def user_repository(container: Container) -> BaseUserRepository:
-    return container.resolve(BaseUserRepository)
-
-
-@pytest.fixture()
-def event_repository(container: Container) -> BaseEventRepository:
-    return container.resolve(BaseEventRepository)
-
-
-@pytest.fixture()
-def bet_repository(container: Container) -> BaseBetRepository:
-    return container.resolve(BaseBetRepository)
+def uow(container: Container) -> AbstractUnitOfWork:
+    return container.resolve(AbstractUnitOfWork)
 
 
 @pytest.fixture()
@@ -104,10 +90,3 @@ async def async_engine():
 @pytest_asyncio.fixture()
 async def session_factory(async_engine):
     yield async_sessionmaker(async_engine, expire_on_commit=False)
-
-
-@pytest_asyncio.fixture
-async def session(async_engine) -> AsyncGenerator[AsyncSession, None]:
-    async_session_maker = async_sessionmaker(async_engine, expire_on_commit=False)
-    async with async_session_maker() as session:
-        yield session

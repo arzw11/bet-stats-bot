@@ -2,11 +2,11 @@ from dataclasses import dataclass
 
 from domain.entities.bet import Bet
 from domain.values.base import OID
-from infra.repositories.bet.base import BaseBetRepository
 from service.commands.base import (
     BaseCommand,
     CommandHandler,
 )
+from service.uow.base import AbstractUnitOfWork
 
 
 @dataclass(frozen=True)
@@ -37,42 +37,47 @@ class DeleteBetByIDCommand(BaseCommand):
 
 @dataclass(frozen=True)
 class AddBetCommandHandler(CommandHandler[AddBetCommand, None]):
-    bet_repository: BaseBetRepository
+    unit_of_work: AbstractUnitOfWork
 
     async def handle(self, command: AddBetCommand) -> None:
-        return await self.bet_repository.add(bet=command.bet)
+        async with self.unit_of_work:
+            return await self.unit_of_work.bet_repository.add(bet=command.bet)
 
 
 @dataclass(frozen=True)
 class GetBetByIDCommandHandler(CommandHandler[GetBetByIDCommand, Bet]):
-    bet_repository: BaseBetRepository
+    unit_of_work: AbstractUnitOfWork
 
     async def handle(self, command: GetBetByIDCommand) -> Bet:
-        return await self.bet_repository.get_by_id(command.id)
+        async with self.unit_of_work:
+            return await self.unit_of_work.bet_repository.get_by_id(command.id)
 
 
 @dataclass(frozen=True)
 class GetListBetByEventIDCommandHandler(CommandHandler[GetListBetByEventIDCommand, list[Bet]]):
-    bet_repository: BaseBetRepository
+    unit_of_work: AbstractUnitOfWork
 
     async def handle(self, command: GetListBetByEventIDCommand) -> list[Bet]:
-        return await self.bet_repository.get_list_by_event_id(event_id=command.event_id)
+        async with self.unit_of_work:
+            return await self.unit_of_work.bet_repository.get_list_by_event_id(event_id=command.event_id)
 
 
 @dataclass(frozen=True)
 class UpdateBetByIDCommandHandler(CommandHandler[UpdateBetByIDCommand, Bet]):
-    bet_repository: BaseBetRepository
+    unit_of_work: AbstractUnitOfWork
 
     async def handle(self, command: UpdateBetByIDCommand) -> Bet:
-        return await self.bet_repository.update_by_id(
-            id=command.id,
-            bet=command.bet,
-        )
+        async with self.unit_of_work:
+            return await self.unit_of_work.bet_repository.update_by_id(
+                id=command.id,
+                bet=command.bet,
+            )
 
 
 @dataclass(frozen=True)
 class DeleteBetByIDCommandHandler(CommandHandler[DeleteBetByIDCommand, Bet]):
-    bet_repository: BaseBetRepository
+    unit_of_work: AbstractUnitOfWork
 
     async def handle(self, command: DeleteBetByIDCommand) -> Bet:
-        return await self.bet_repository.delete_by_id(id=command.id)
+        async with self.unit_of_work:
+            return await self.unit_of_work.bet_repository.delete_by_id(id=command.id)

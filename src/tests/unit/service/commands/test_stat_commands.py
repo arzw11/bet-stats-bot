@@ -3,26 +3,24 @@ import pytest
 from domain.entities.bet import Bet
 from domain.entities.event import Event
 from domain.entities.stats import Stat
-from infra.repositories.bet.base import BaseBetRepository
-from infra.repositories.event.base import BaseEventRepository
 from service.commands.stats import (
     GetAllTimeStatCommand,
     GetEventStatCommand,
 )
 from service.mediator.base import Mediator
+from service.uow.base import AbstractUnitOfWork
 
 
 @pytest.mark.asyncio
 async def test_get_event_stat_command_success(
     bet: Bet,
     event: Event,
-    bet_repository: BaseBetRepository,
-    event_repository: BaseEventRepository,
+    uow: AbstractUnitOfWork,
     mediator: Mediator,
 ):
     bet.event_id = event.oid
-    bet_repository._bets.append(bet)
-    event_repository._events.append(event)
+    uow.bet_repository._bets.append(bet)
+    uow.event_repository._events.append(event)
 
     command = GetEventStatCommand(event_id=event.oid)
 
@@ -41,13 +39,12 @@ async def test_get_event_stat_command_success(
 async def test_get_all_time_stat_command_success(
     bet: Bet,
     event: Event,
-    bet_repository: BaseBetRepository,
-    event_repository: BaseEventRepository,
+    uow: AbstractUnitOfWork,
     mediator: Mediator,
 ):
     bet.event_id = event.oid
-    bet_repository._bets.append(bet)
-    event_repository._events.append(event)
+    uow.bet_repository._bets.append(bet)
+    uow.event_repository._events.append(event)
 
     command = GetAllTimeStatCommand(user_id=event.user_id)
 

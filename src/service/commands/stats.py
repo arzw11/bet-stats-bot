@@ -8,17 +8,17 @@ from domain.entities.bet import Bet
 from domain.entities.event import Event
 from domain.entities.stats import Stat
 from domain.values.base import (
+    Float,
     Integer,
+    IntegerWOL,
     OID,
 )
-from domain.values.bet import Ratio
-from infra.repositories.bet.base import BaseBetRepository
-from infra.repositories.event.base import BaseEventRepository
 from service.commands.base import (
     BaseCommand,
     CommandHandler,
 )
 from service.mediator.base import Mediator
+from service.uow.base import AbstractUnitOfWork
 
 
 @dataclass(frozen=True)
@@ -33,8 +33,7 @@ class GetAllTimeStatCommand(BaseCommand):
 
 @dataclass(frozen=True)
 class GetEventStatCommandHandler(CommandHandler[GetEventStatCommand, Stat]):
-    bet_repository: BaseBetRepository
-    event_repository: BaseEventRepository
+    unit_of_work: AbstractUnitOfWork
 
     async def handle(self, command: GetEventStatCommand) -> Stat:
         wins = 0
@@ -42,10 +41,10 @@ class GetEventStatCommandHandler(CommandHandler[GetEventStatCommand, Stat]):
         total_ratio = Decimal("0")
         total_bets = Decimal("0")
 
-        event: Event = await self.event_repository.get_by_id(id=command.event_id)
+        async with self.unit_of_work:
+            event: Event = await self.unit_of_work.event_repository.get_by_id(id=command.event_id)
+            bets: list[Bet] = await self.unit_of_work.bet_repository.get_list_by_event_id(event_id=command.event_id)
         net_profit = Decimal(str(event.deposit.as_generic_type()))
-
-        bets: list[Bet] = await self.bet_repository.get_list_by_event_id(event_id=command.event_id)
 
         for bet in bets:
             profit: int = bet.profit
@@ -64,23 +63,25 @@ class GetEventStatCommandHandler(CommandHandler[GetEventStatCommand, Stat]):
 
         quantity = len(bets)
 
-        roi = (net_profit / total_bets * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if total_bets > 0 else Decimal("0") # noqa
+        profit = net_profit - Decimal(str(event.deposit.as_generic_type()))
+        roi = (profit / total_bets * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if total_bets > 0 else Decimal("0") # noqa
         win_rate = (Decimal(wins) / quantity * 100).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if quantity > 0 else Decimal("0") # noqa
         avg_ratio = (total_ratio / quantity).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if quantity > 0 else Decimal("0") # noqa
 
         return Stat(
             wins=Integer(wins),
             loses=Integer(loses),
-            net_profit=Integer(int(net_profit)),
-            roi=Ratio(float(roi)),
-            win_rate=Ratio(float(win_rate)),
-            avg_ratio=Ratio(float(avg_ratio)),
+            sum_of_bets=IntegerWOL(int(total_bets)),
+            net_profit=IntegerWOL(int(profit)),
+            roi=Float(float(roi)),
+            win_rate=Float(float(win_rate)),
+            avg_ratio=Float(float(avg_ratio)),
         )
 
 
 @dataclass(frozen=True)
 class GetAllTimeStatCommandHandler(CommandHandler[GetAllTimeStatCommand, Stat]):
-    event_repository: BaseEventRepository
+    unit_of_work: AbstractUnitOfWork
     mediator: Mediator
 
     async def handle(self, command: GetAllTimeStatCommand) -> Stat:
@@ -90,8 +91,8 @@ class GetAllTimeStatCommandHandler(CommandHandler[GetAllTimeStatCommand, Stat]):
         total_stake = Decimal("0")
         net_profit = Decimal("0")
         quantity = 0
-
-        events: list[Event] = await self.event_repository.get_list_by_user_id(user_id=command.user_id)
+        async with self.unit_of_work:
+            events: list[Event] = await self.unit_of_work.event_repository.get_list_by_user_id(user_id=command.user_id)
 
         for event in events:
             command_event = GetEventStatCommand(event_id=event.oid)
@@ -105,7 +106,7 @@ class GetAllTimeStatCommandHandler(CommandHandler[GetAllTimeStatCommand, Stat]):
 
             wins += int(wins_count)
             loses += int(loses_count)
-            total_stake += avg_ratio * (wins_count + loses_count)
+            total_stake += event_stat.sum_of_bets.as_generic_type()
             total_ratio += avg_ratio * (wins_count + loses_count)
             quantity += int(wins_count + loses_count)
 
@@ -116,8 +117,9 @@ class GetAllTimeStatCommandHandler(CommandHandler[GetAllTimeStatCommand, Stat]):
         return Stat(
             wins=Integer(wins),
             loses=Integer(loses),
-            net_profit=Integer(int(net_profit)),
-            roi=Ratio(float(roi)),
-            win_rate=Ratio(float(win_rate)),
-            avg_ratio=Ratio(float(avg_ratio_final)),
+            sum_of_bets=IntegerWOL(int(total_stake)),
+            net_profit=IntegerWOL(int(net_profit)),
+            roi=Float(float(roi)),
+            win_rate=Float(float(win_rate)),
+            avg_ratio=Float(float(avg_ratio_final)),
         )

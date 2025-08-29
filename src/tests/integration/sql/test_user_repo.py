@@ -9,16 +9,17 @@ from domain.exceptions.user import (
     UserNotFoundException,
 )
 from domain.values.user import TelegramID
-from infra.repositories.user.sql import SQLUserRepository
+from service.uow.sql_uow import SqlAlchemyUnitOfWork
 
 
 @pytest.mark.asyncio
 async def test_sql_user_repository_add_and_get_by_telegram_id_success(
     user: User,
-    sql_user_repo: SQLUserRepository,
+    sql_uow: SqlAlchemyUnitOfWork,
 ):
-    await sql_user_repo.add(user=user)
-    result: User = await sql_user_repo.get_by_telegram_id(telegram_id=user.telegram_id)
+    async with sql_uow:
+        await sql_uow.user_repository.add(user=user)
+        result: User = await sql_uow.user_repository.get_by_telegram_id(telegram_id=user.telegram_id)
 
     assert isinstance(user, User), f"{result=}"
     assert result == user, f"{result=}"
@@ -27,36 +28,40 @@ async def test_sql_user_repository_add_and_get_by_telegram_id_success(
 @pytest.mark.asyncio
 async def test_sql_user_repository_add_fail(
     user: User,
-    sql_user_repo: SQLUserRepository,
+    sql_uow: SqlAlchemyUnitOfWork,
 ):
-    await sql_user_repo.add(user=user)
+    async with sql_uow:
+        await sql_uow.user_repository.add(user=user)
     with pytest.raises(UserExistException):
-        await sql_user_repo.add(user=user)
+        async with sql_uow:
+            await sql_uow.user_repository.add(user=user)
 
 
 @pytest.mark.asyncio
 async def test_sql_user_repository_get_by_telegram_id_fail(
     user: User,
-    sql_user_repo: SQLUserRepository,
+    sql_uow: SqlAlchemyUnitOfWork,
 ):
     with pytest.raises(UserNotFoundException):
-        await sql_user_repo.get_by_telegram_id(telegram_id=user.telegram_id)
+        async with sql_uow:
+            await sql_uow.user_repository.get_by_telegram_id(telegram_id=user.telegram_id)
 
 
 @pytest.mark.asyncio
 async def test_sql_user_repository_update_by_telegram_id_success(
     user: User,
-    sql_user_repo: SQLUserRepository,
+    sql_uow: SqlAlchemyUnitOfWork,
     faker: Faker,
 ):
-    await sql_user_repo.add(user=user)
     copy_user = copy.deepcopy(user)
     copy_user.telegram_id = TelegramID(faker.random_int(min=1))
 
-    result: User = await sql_user_repo.update_by_telegram_id(
-        telegram_id=user.telegram_id,
-        user=copy_user,
-    )
+    async with sql_uow:
+        await sql_uow.user_repository.add(user=user)
+        result: User = await sql_uow.user_repository.update_by_telegram_id(
+            telegram_id=user.telegram_id,
+            user=copy_user,
+        )
 
     assert isinstance(result, User), f"{result=}"
     assert result == user, f"{result=}"
@@ -67,22 +72,24 @@ async def test_sql_user_repository_update_by_telegram_id_success(
 @pytest.mark.asyncio
 async def test_sql_user_repository_update_by_telegram_id_fail(
     user: User,
-    sql_user_repo: SQLUserRepository,
+    sql_uow: SqlAlchemyUnitOfWork,
 ):
     with pytest.raises(UserNotFoundException):
-        await sql_user_repo.update_by_telegram_id(
-            telegram_id=user.telegram_id,
-            user=user,
-        )
+        async with sql_uow:
+            await sql_uow.user_repository.update_by_telegram_id(
+                telegram_id=user.telegram_id,
+                user=user,
+            )
 
 
 @pytest.mark.asyncio
 async def test_sql_user_repository_delete_by_telegram_id_success(
     user: User,
-    sql_user_repo: SQLUserRepository,
+    sql_uow: SqlAlchemyUnitOfWork,
 ):
-    await sql_user_repo.add(user=user)
-    result: User = await sql_user_repo.delete_by_telegram_id(telegram_id=user.telegram_id)
+    async with sql_uow:
+        await sql_uow.user_repository.add(user=user)
+        result: User = await sql_uow.user_repository.delete_by_telegram_id(telegram_id=user.telegram_id)
 
     assert isinstance(result, User), f"{result=}"
     assert result == user, f"{result=}"
@@ -91,7 +98,8 @@ async def test_sql_user_repository_delete_by_telegram_id_success(
 @pytest.mark.asyncio
 async def test_sql_user_repository_delete_by_telegram_id_fail(
     user: User,
-    sql_user_repo: SQLUserRepository,
+    sql_uow: SqlAlchemyUnitOfWork,
 ):
     with pytest.raises(UserNotFoundException):
-        await sql_user_repo.delete_by_telegram_id(telegram_id=user.telegram_id)
+        async with sql_uow:
+            await sql_uow.user_repository.delete_by_telegram_id(telegram_id=user.telegram_id)

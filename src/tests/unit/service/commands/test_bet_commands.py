@@ -16,7 +16,6 @@ from domain.values.base import (
     OID,
 )
 from domain.values.bet import Ratio
-from infra.repositories.bet.base import BaseBetRepository
 from service.commands.bet import (
     AddBetCommand,
     DeleteBetByIDCommand,
@@ -25,18 +24,19 @@ from service.commands.bet import (
     UpdateBetByIDCommand,
 )
 from service.mediator.base import Mediator
+from service.uow.base import AbstractUnitOfWork
 
 
 @pytest.mark.asyncio
 async def test_add_bet_command_success(
     bet: Bet,
-    bet_repository: BaseBetRepository,
+    uow: AbstractUnitOfWork,
     mediator: Mediator,
 ):
     command = AddBetCommand(bet=bet)
     await mediator.handle_command(command=command)
 
-    result: Bet = bet_repository._bets[0]
+    result: Bet = uow.bet_repository._bets[0]
 
     assert isinstance(result, Bet), f"{result=}"
     assert result == bet, f"{result=}"
@@ -45,11 +45,11 @@ async def test_add_bet_command_success(
 @pytest.mark.asyncio
 async def test_add_bet_command_fail(
     bet: Bet,
-    bet_repository: BaseBetRepository,
+    uow: AbstractUnitOfWork,
     mediator: Mediator,
 ):
     command = AddBetCommand(bet=bet)
-    bet_repository._bets.append(bet)
+    uow.bet_repository._bets.append(bet)
 
     with pytest.raises(BetExistException):
         await mediator.handle_command(command=command)
@@ -58,10 +58,10 @@ async def test_add_bet_command_fail(
 @pytest.mark.asyncio
 async def test_get_bet_by_id_command_success(
     bet: Bet,
-    bet_repository: BaseBetRepository,
+    uow: AbstractUnitOfWork,
     mediator: Mediator,
 ):
-    bet_repository._bets.append(bet)
+    uow.bet_repository._bets.append(bet)
     command = GetBetByIDCommand(id=bet.oid)
 
     result: list[Bet] = await mediator.handle_command(command=command)
@@ -84,7 +84,7 @@ async def test_get_bet_by_id_command_fail(
 
 @pytest.mark.asyncio
 async def test_get_list_bet_by_event_id_command_success(
-    bet_repository: BaseBetRepository,
+    uow: AbstractUnitOfWork,
     mediator: Mediator,
     faker: Faker,
 ):
@@ -93,7 +93,7 @@ async def test_get_list_bet_by_event_id_command_success(
     command = GetListBetByEventIDCommand(event_id=event_id)
 
     for i in range(quantity):
-        bet_repository._bets.append(
+        uow.bet_repository._bets.append(
             Bet(
                     event_id=event_id,
                     amount=Integer(faker.random_int(min=1)),
@@ -124,11 +124,11 @@ async def test_get_list_bet_by_event_id_command_fail(
 @pytest.mark.asyncio
 async def test_update_bet_by_id_command_success(
     bet: Bet,
-    bet_repository: BaseBetRepository,
+    uow: AbstractUnitOfWork,
     mediator: Mediator,
     faker: Faker,
 ):
-    bet_repository._bets.append(bet)
+    uow.bet_repository._bets.append(bet)
 
     copy_bet = copy.deepcopy(bet)
     copy_bet.amount = Integer(faker.random_int(min=1))
@@ -164,11 +164,11 @@ async def test_update_bet_by_id_command_fail(
 @pytest.mark.asyncio
 async def test_delete_bet_by_id_command_success(
     bet: Bet,
-    bet_repository: BaseBetRepository,
+    uow: AbstractUnitOfWork,
     mediator: Mediator,
 ):
-    bet_repository._bets.append(bet)
-    quantity = len(bet_repository._bets)
+    uow.bet_repository._bets.append(bet)
+    quantity = len(uow.bet_repository._bets)
     command = DeleteBetByIDCommand(id=bet.oid)
 
     result: list[Bet] = await mediator.handle_command(command=command)
@@ -176,7 +176,7 @@ async def test_delete_bet_by_id_command_success(
     assert isinstance(result, list), f"{result=}"
     assert isinstance(result[0], Bet), f"{result=}"
     assert result[0] == bet, f"{result=}"
-    assert quantity != len(bet_repository._bets), f"{bet_repository._bets}"
+    assert quantity != len(uow.bet_repository._bets), f"{uow.bet_repository._bets}"
 
 
 @pytest.mark.asyncio

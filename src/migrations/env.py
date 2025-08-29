@@ -1,4 +1,5 @@
 import os
+import sys
 from dotenv import load_dotenv
 from logging.config import fileConfig
 
@@ -12,6 +13,10 @@ from infra.orm.models import User, Bet, Event
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+APP_DIR = os.path.join(BASE_DIR, '../src')
+sys.path.append(APP_DIR)
+
 config = context.config
 
 def db_url() -> str:
@@ -21,7 +26,7 @@ def db_url() -> str:
     db_host = os.getenv("POSTGRES_HOST")
     db_port = os.getenv("POSTGRES_PORT")
     db_name = os.getenv("POSTGRES_DB")
-    url = f"postgresql+psycopg://{db_user}:{db_pass}@{db_host}:{db_port}/{db_name}"
+    url = f"postgresql+psycopg://{db_user}:{db_pass}@{db_host}/{db_name}"
     return url
 
 

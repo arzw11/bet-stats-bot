@@ -65,6 +65,26 @@ class OID(BaseValueObject):
     def __hash__(self):
         return hash(self.value)
 
+    def __lt__(self, other):
+        if isinstance(other, OID):
+            return self.value < other.value
+        return NotImplemented
+
+    def __le__(self, other):
+        if isinstance(other, OID):
+            return self.value <= other.value
+        return NotImplemented
+
+    def __gt__(self, other):
+        if isinstance(other, OID):
+            return self.value > other.value
+        return NotImplemented
+
+    def __ge__(self, other):
+        if isinstance(other, OID):
+            return self.value >= other.value
+        return NotImplemented
+
 
 @dataclass(frozen=True)
 class Integer(BaseValueObject):
@@ -76,6 +96,29 @@ class Integer(BaseValueObject):
 
         if self.value < 0:
             raise NegativeValueException(value=self.value)
+
+    def as_generic_type(self) -> int:
+        return int(self.value)
+
+
+@dataclass(frozen=True)
+class Float(BaseValueObject):
+    value: float
+
+    def validate(self):
+        ...
+
+    def as_generic_type(self) -> float:
+        return float(self.value)
+
+
+@dataclass(frozen=True)
+class IntegerWOL(BaseValueObject):
+    value: int
+
+    def validate(self):
+        if not isinstance(self.value, int):
+            raise NotAnIntegerException(value=self.value)
 
     def as_generic_type(self) -> int:
         return int(self.value)

@@ -5,6 +5,8 @@ from pydantic_settings import (
 
 
 class Settings(BaseSettings):
+    BOT_TOKEN: str
+
     POSTGRES_CONTAINER_TITLE: str
     POSTGRES_USER: str
     POSTGRES_PASSWORD: str
@@ -16,4 +18,4 @@ class Settings(BaseSettings):
 
     @property
     def DATABASE_URL(self) -> str:
-        return f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}" # noqa
+        return f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_HOST}/{self.POSTGRES_DB}" # noqa

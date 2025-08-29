@@ -2,11 +2,11 @@ from dataclasses import dataclass
 
 from domain.entities.user import User
 from domain.values.user import TelegramID
-from infra.repositories.user.base import BaseUserRepository
 from service.commands.base import (
     BaseCommand,
     CommandHandler,
 )
+from service.uow.base import AbstractUnitOfWork
 
 
 @dataclass(frozen=True)
@@ -21,15 +21,17 @@ class GetUserByTelegramIDCommand(BaseCommand):
 
 @dataclass(frozen=True)
 class GetUserByTelegramIDCommandHandler(CommandHandler[GetUserByTelegramIDCommand, User]):
-    user_repository: BaseUserRepository
+    unit_of_work: AbstractUnitOfWork
 
     async def handle(self, command: GetUserByTelegramIDCommand) -> User:
-        return await self.user_repository.get_by_telegram_id(telegram_id=command.telegram_id)
+        async with self.unit_of_work:
+            return await self.unit_of_work.user_repository.get_by_telegram_id(telegram_id=command.telegram_id)
 
 
 @dataclass(frozen=True)
 class AddUserCommandHandler(CommandHandler[AddUserCommand, None]):
-    user_repository: BaseUserRepository
+    unit_of_work: AbstractUnitOfWork
 
     async def handle(self, command: AddUserCommand) -> None:
-        await self.user_repository.add(user=command.user)
+        async with self.unit_of_work:
+            await self.unit_of_work.user_repository.add(user=command.user)

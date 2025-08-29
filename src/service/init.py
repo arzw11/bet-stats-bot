@@ -1,9 +1,7 @@
 from functools import lru_cache
-from typing import AsyncGenerator
 
 from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
-    AsyncSession,
     create_async_engine,
 )
 
@@ -12,12 +10,6 @@ from punq import (
     Scope,
 )
 
-from infra.repositories.bet.base import BaseBetRepository
-from infra.repositories.bet.sql import SQLBetRepository
-from infra.repositories.event.base import BaseEventRepository
-from infra.repositories.event.sql import SQLEventRepository
-from infra.repositories.user.base import BaseUserRepository
-from infra.repositories.user.sql import SQLUserRepository
 from service.commands.bet import (
     AddBetCommand,
     AddBetCommandHandler,
@@ -55,6 +47,8 @@ from service.commands.user import (
     GetUserByTelegramIDCommandHandler,
 )
 from service.mediator.base import Mediator
+from service.uow.base import AbstractUnitOfWork
+from service.uow.sql_uow import SqlAlchemyUnitOfWork
 from settings.config import Settings
 
 
@@ -72,47 +66,33 @@ def _init_container() -> Container:
         scope=Scope.singleton,
     )
     settings: Settings = container.resolve(Settings)
-    engine = create_async_engine(settings.DATABASE_URL)
+    engine = create_async_engine(
+        settings.DATABASE_URL,
+        pool_size=10,
+        max_overflow=5,
+        pool_pre_ping=True,
+        pool_recycle=240,
+        pool_timeout=30,
+    )
     async_session_maker = async_sessionmaker(engine, expire_on_commit=False)
 
-    async def get_async_session() -> AsyncGenerator[AsyncSession, None]:
-        async with async_session_maker() as session:
-            yield session
-
-    container.register(service=AsyncSession, factory=get_async_session, scope=Scope.transient)
-
-    def init_sql_user_repository() -> BaseUserRepository:
-        return SQLUserRepository(
-            _session=container.resolve(AsyncSession),
-        )
-
-    def init_sql_event_repository() -> BaseEventRepository:
-        return SQLEventRepository(
-            _session=container.resolve(AsyncSession),
-        )
-
-    def init_sql_bet_repository() -> BaseBetRepository:
-        return SQLBetRepository(
-            _session=container.resolve(AsyncSession),
-        )
-
     container.register(
-        service=BaseUserRepository,
-        factory=init_sql_user_repository,
-        scope=Scope.singleton,
-    )
-    container.register(
-        service=BaseEventRepository,
-        factory=init_sql_event_repository,
-        scope=Scope.singleton,
-    )
-    container.register(
-        service=BaseBetRepository,
-        factory=init_sql_bet_repository,
+        service=async_sessionmaker,
+        factory=lambda: async_session_maker,
         scope=Scope.singleton,
     )
 
-    # User command handlers
+    def init_sql_uow() -> AbstractUnitOfWork:
+        session_factory = container.resolve(async_sessionmaker)
+        return SqlAlchemyUnitOfWork(session_factory=session_factory)
+
+    container.register(
+        service=AbstractUnitOfWork,
+        factory=init_sql_uow,
+        scope=Scope.transient,
+    )
+
+    # # User command handlers
     container.register(AddUserCommandHandler)
     container.register(GetUserByTelegramIDCommandHandler)
 
@@ -139,53 +119,52 @@ def _init_container() -> Container:
 
         # User command handlers
         add_user_handler = AddUserCommandHandler(
-            user_repository=container.resolve(BaseUserRepository),
+            unit_of_work=container.resolve(AbstractUnitOfWork),
         )
         get_user_by_telegram_id_handler = GetUserByTelegramIDCommandHandler(
-            user_repository=container.resolve(BaseUserRepository),
+            unit_of_work=container.resolve(AbstractUnitOfWork),
         )
 
         # Event command handlers
         add_event_handler = AddEventCommandHandler(
-            event_repository=container.resolve(BaseEventRepository),
+            unit_of_work=container.resolve(AbstractUnitOfWork),
         )
         get_event_by_id_handler = GetEventByIDCommandHandler(
-            event_repository=container.resolve(BaseEventRepository),
+            unit_of_work=container.resolve(AbstractUnitOfWork),
         )
         get_list_event_by_user_id_handler = GetListEventByUserIDCommandHandler(
-            event_repository=container.resolve(BaseEventRepository),
+            unit_of_work=container.resolve(AbstractUnitOfWork),
         )
         update_event_by_id_handler = UpdateEventByIDCommandHandler(
-            event_repository=container.resolve(BaseEventRepository),
+            unit_of_work=container.resolve(AbstractUnitOfWork),
         )
         delete_event_by_id_handler = DeleteEventByIDCommandHandler(
-            event_repository=container.resolve(BaseEventRepository),
+            unit_of_work=container.resolve(AbstractUnitOfWork),
         )
 
         # Bet command handlers
         add_bet_handler = AddBetCommandHandler(
-            bet_repository=container.resolve(BaseBetRepository),
+            unit_of_work=container.resolve(AbstractUnitOfWork),
         )
         get_bet_by_id_handler = GetBetByIDCommandHandler(
-            bet_repository=container.resolve(BaseBetRepository),
+            unit_of_work=container.resolve(AbstractUnitOfWork),
         )
         get_list_bet_by_event_id_handler = GetListBetByEventIDCommandHandler(
-            bet_repository=container.resolve(BaseBetRepository),
+            unit_of_work=container.resolve(AbstractUnitOfWork),
         )
         update_bet_by_id_handler = UpdateBetByIDCommandHandler(
-            bet_repository=container.resolve(BaseBetRepository),
+            unit_of_work=container.resolve(AbstractUnitOfWork),
         )
         delete_bet_by_id_handler = DeleteBetByIDCommandHandler(
-            bet_repository=container.resolve(BaseBetRepository),
+            unit_of_work=container.resolve(AbstractUnitOfWork),
         )
 
         # Stat command handlers
         get_event_stat_handler = GetEventStatCommandHandler(
-            bet_repository=container.resolve(BaseBetRepository),
-            event_repository=container.resolve(BaseEventRepository),
+            unit_of_work=container.resolve(AbstractUnitOfWork),
         )
         get_all_time_stat_handler = GetAllTimeStatCommandHandler(
-            event_repository=container.resolve(BaseEventRepository),
+            unit_of_work=container.resolve(AbstractUnitOfWork),
             mediator=mediator,
         )
 

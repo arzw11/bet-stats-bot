@@ -5,24 +5,24 @@ from domain.exceptions.user import (
     UserExistException,
     UserNotFoundException,
 )
-from infra.repositories.user.base import BaseUserRepository
 from service.commands.user import (
     AddUserCommand,
     GetUserByTelegramIDCommand,
 )
 from service.mediator.base import Mediator
+from service.uow.base import AbstractUnitOfWork
 
 
 @pytest.mark.asyncio
 async def test_add_user_command_success(
     user: User,
-    user_repository: BaseUserRepository,
+    uow: AbstractUnitOfWork,
     mediator: Mediator,
 ):
     command = AddUserCommand(user=user)
     await mediator.handle_command(command=command)
 
-    result: User = user_repository._users[0]
+    result: User = uow.user_repository._users[0]
     assert isinstance(result, User), f"{result=}"
     assert result == user, f"{result=}"
 
@@ -30,11 +30,11 @@ async def test_add_user_command_success(
 @pytest.mark.asyncio
 async def test_add_user_command_fail(
     user: User,
-    user_repository: BaseUserRepository,
+    uow: AbstractUnitOfWork,
     mediator: Mediator,
 ):
     command = AddUserCommand(user=user)
-    user_repository._users.append(user)
+    uow.user_repository._users.append(user)
     with pytest.raises(UserExistException):
         await mediator.handle_command(command=command)
 
@@ -42,11 +42,11 @@ async def test_add_user_command_fail(
 @pytest.mark.asyncio
 async def test_get_user_by_telegram_id_command_success(
     user: User,
-    user_repository: BaseUserRepository,
+    uow: AbstractUnitOfWork,
     mediator: Mediator,
 ):
     command = GetUserByTelegramIDCommand(telegram_id=user.telegram_id)
-    user_repository._users.append(user)
+    uow.user_repository._users.append(user)
 
     result: list[User] = await mediator.handle_command(command=command)
     assert isinstance(result, list), f"{result=}"

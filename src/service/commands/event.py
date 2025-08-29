@@ -2,11 +2,11 @@ from dataclasses import dataclass
 
 from domain.entities.event import Event
 from domain.values.base import OID
-from infra.repositories.event.base import BaseEventRepository
 from service.commands.base import (
     BaseCommand,
     CommandHandler,
 )
+from service.uow.base import AbstractUnitOfWork
 
 
 @dataclass(frozen=True)
@@ -37,42 +37,47 @@ class DeleteEventByIDCommand(BaseCommand):
 
 @dataclass(frozen=True)
 class AddEventCommandHandler(CommandHandler[AddEventCommand, None]):
-    event_repository: BaseEventRepository
+    unit_of_work: AbstractUnitOfWork
 
     async def handle(self, command: AddEventCommand) -> None:
-        await self.event_repository.add(event=command.event)
+        async with self.unit_of_work:
+            await self.unit_of_work.event_repository.add(event=command.event)
 
 
 @dataclass(frozen=True)
 class GetEventByIDCommandHandler(CommandHandler[GetEventByIDCommand, Event]):
-    event_repository: BaseEventRepository
+    unit_of_work: AbstractUnitOfWork
 
     async def handle(self, command: GetEventByIDCommand) -> Event:
-        return await self.event_repository.get_by_id(id=command.id) # noqa
+        async with self.unit_of_work:
+            return await self.unit_of_work.event_repository.get_by_id(id=command.id) # noqa
 
 
 @dataclass(frozen=True)
 class GetListEventByUserIDCommandHandler(CommandHandler[GetListEventByUserIDCommand, list[Event]]):
-    event_repository: BaseEventRepository
+    unit_of_work: AbstractUnitOfWork
 
     async def handle(self, command: GetListEventByUserIDCommand) -> list[Event]:
-        return await self.event_repository.get_list_by_user_id(user_id=command.user_id)
+        async with self.unit_of_work:
+            return await self.unit_of_work.event_repository.get_list_by_user_id(user_id=command.user_id)
 
 
 @dataclass(frozen=True)
 class UpdateEventByIDCommandHandler(CommandHandler[UpdateEventByIDCommand, Event]):
-    event_repository: BaseEventRepository
+    unit_of_work: AbstractUnitOfWork
 
     async def handle(self, command: UpdateEventByIDCommand) -> Event:
-        return await self.event_repository.update_by_id(
-            id=command.id, # noqa
-            event=command.event,
-        )
+        async with self.unit_of_work:
+            return await self.unit_of_work.event_repository.update_by_id(
+                id=command.id, # noqa
+                event=command.event,
+            )
 
 
 @dataclass(frozen=True)
 class DeleteEventByIDCommandHandler(CommandHandler[DeleteEventByIDCommand, Event]):
-    event_repository: BaseEventRepository
+    unit_of_work: AbstractUnitOfWork
 
     async def handle(self, command: DeleteEventByIDCommand) -> Event:
-        return await self.event_repository.delete_by_id(id=command.id) # noqa
+        async with self.unit_of_work:
+            return await self.unit_of_work.event_repository.delete_by_id(id=command.id) # noqa
