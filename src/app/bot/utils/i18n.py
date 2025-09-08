@@ -9,7 +9,8 @@ from fluentogram import (
 def create_translator_hub() -> TranslatorHub:
     translator_hub = TranslatorHub(
         locales_map={
-            "en": "en",
+            "ru": ("ru", "en"),
+            "en": ("en", "ru"),
         },
         translators=[
             FluentTranslator(
@@ -21,13 +22,21 @@ def create_translator_hub() -> TranslatorHub:
                     ],
                 ),
             ),
+            FluentTranslator(
+                locale="ru",
+                translator=FluentBundle.from_files(
+                    locale="ru-RU",
+                    filenames=[
+                        "src/app/bot/locales/ru/LC_MESSAGES/txt.ftl",
+                    ],
+                ),
+            ),
         ],
-        root_locale="en",
     )
 
     return translator_hub
 
 
-def get_i18n() -> TranslatorRunner:
+def get_i18n(locale: str) -> TranslatorRunner:
     hub = create_translator_hub()
-    return hub.get_translator_by_locale(locale="en")
+    return hub.get_translator_by_locale(locale=str)

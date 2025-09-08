@@ -6,7 +6,10 @@ from typing import (
 )
 
 from aiogram import BaseMiddleware
-from aiogram.types import TelegramObject
+from aiogram.types import (
+    TelegramObject,
+    User,
+)
 
 from fluentogram import TranslatorHub
 
@@ -18,8 +21,9 @@ class TranslatorRunnerMiddleware(BaseMiddleware):
         event: TelegramObject,
         data: Dict[str, Any],
     ) -> Any:
+        user: User = data.get('event_from_user')
 
         hub: TranslatorHub = data.get('_translator_hub')
-        data['i18n'] = hub.get_translator_by_locale(locale="en")
+        data['i18n'] = hub.get_translator_by_locale(locale=user.language_code)
 
         return await handler(event, data)

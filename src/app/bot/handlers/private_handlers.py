@@ -71,13 +71,15 @@ async def start_handler(message: Message, dialog_manager: DialogManager):
 
 async def on_unknown_intent(event: ErrorEvent, dialog_manager: DialogManager):
     logger.info("on_unknown_intent triggered for update: %s", event.update)
-    dialog_manager.middleware_data["i18n"] = get_i18n()
     container: Container = init_container()
     dialog_manager.middleware_data["container"] = container
     mediator: Mediator = container.resolve(Mediator)
 
     # Example of handling UnknownIntent Error and starting new dialog.
     if event.update.callback_query:
+        locale = event.update.callback_query.from_user.language_code
+        dialog_manager.middleware_data["i18n"] = get_i18n(locale=locale)
+
         user_id = event.update.callback_query.from_user.id
         raw_user: list[User] = await mediator.handle_command(
             command=GetUserByTelegramIDCommand(
@@ -104,6 +106,8 @@ async def on_unknown_intent(event: ErrorEvent, dialog_manager: DialogManager):
             show_mode=ShowMode.SEND,
         )
     elif event.update.message:
+        locale = event.update.message.from_user.language_code
+        dialog_manager.middleware_data["i18n"] = get_i18n(locale=locale)
         user_id = event.update.message.from_user.id
         raw_user: list[User] = await mediator.handle_command(
             command=GetUserByTelegramIDCommand(
